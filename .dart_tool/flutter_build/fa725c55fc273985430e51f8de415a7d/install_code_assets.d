@@ -1,0 +1,1 @@
+ /home/yuga/Desktop/Magnetro-flutter--ubuntu-seedr-api/.dart_tool/flutter_build/fa725c55fc273985430e51f8de415a7d/native_assets.json: 
