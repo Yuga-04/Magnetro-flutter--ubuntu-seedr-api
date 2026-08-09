@@ -119,13 +119,12 @@ class HomeScreen extends StatelessWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          (ctrl.openFolder.value!['name'] ?? ctrl.openFolder.value!['path'] ?? 'Folder')
-                              .toString(),
+                          "Folder",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: _textColor,
-                            fontSize: 26,
+                            fontSize: 22,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'UberMove',
                           ),
