@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Magnetro
+GenericName=Video Player
+Comment=Magnetro Video Player
+Exec=/usr/bin/Magnetro %U
+Icon=Magnetro
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=Video;Player;Media;
+StartupNotify=true
+DBusActivatable=false
