@@ -1,1 +1,0 @@
-/usr/bin/cc -O3 -DNDEBUG "CMakeFiles/mimalloc-test-api-fill.dir/test/test-api-fill.c.o" -o mimalloc-test-api-fill  -Wl,-rpath,/home/yuga/Desktop/Magnetro-flutter--ubuntu-seedr-api/build/linux/x64/release/mimalloc/out/release libmimalloc.so.2.1 /usr/lib/x86_64-linux-gnu/libpthread.a /usr/lib/x86_64-linux-gnu/librt.a 

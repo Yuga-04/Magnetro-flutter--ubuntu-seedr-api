@@ -1,1 +1,0 @@
- /home/yuga/Desktop/Magnetro-flutter--ubuntu-seedr-api/.dart_tool/flutter_build/fa725c55fc273985430e51f8de415a7d/dart_build_result.json:  /home/yuga/Desktop/Magnetro-flutter--ubuntu-seedr-api/.dart_tool/package_config.json /home/yuga/Desktop/Magnetro-flutter--ubuntu-seedr-api/pubspec.yaml /home/yuga/flutter/bin/cache/dart-sdk/version
