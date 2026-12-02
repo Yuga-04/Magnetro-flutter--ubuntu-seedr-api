@@ -42,8 +42,10 @@ class _Cache<T> {
 class SeedrApi {
   static const _base = 'https://www.seedr.cc/api/v0.1/p';
 
-  final ValueNotifier<Map<String, double>> storageNotifier =
-      ValueNotifier({'used': 0, 'max': 1});
+  final ValueNotifier<Map<String, double>> storageNotifier = ValueNotifier({
+    'used': 0,
+    'max': 1,
+  });
 
   late final Dio _dio;
   String? _token;
@@ -58,19 +60,21 @@ class SeedrApi {
 
   // ─── Factory ───────────────────────────────────────────────────────────────
   static Future<SeedrApi> create() async {
-    final dio = Dio(BaseOptions(
-      baseUrl: _base,
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
-      sendTimeout: const Duration(seconds: 30),
-      headers: {
-        HttpHeaders.userAgentHeader:
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        HttpHeaders.acceptHeader: 'application/json',
-      },
-      validateStatus: (code) => code != null && code >= 200 && code < 500,
-      followRedirects: true,
-    ));
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: _base,
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 30),
+        sendTimeout: const Duration(seconds: 30),
+        headers: {
+          HttpHeaders.userAgentHeader:
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          HttpHeaders.acceptHeader: 'application/json',
+        },
+        validateStatus: (code) => code != null && code >= 200 && code < 500,
+        followRedirects: true,
+      ),
+    );
 
     if (kDebugMode) {
       (dio.httpClientAdapter as IOHttpClientAdapter).createHttpClient = () {
@@ -129,6 +133,9 @@ class SeedrApi {
         return _messageForStatus(e.response?.statusCode, e.response?.data);
       case DioExceptionType.unknown:
         return 'Network error. Please check your connection and try again.';
+      case DioExceptionType.transformTimeout:
+        // TODO: Handle this case.
+        throw UnimplementedError();
     }
   }
 
@@ -182,7 +189,8 @@ class SeedrApi {
         return await _dio.get(path, options: options);
       } on DioException catch (e) {
         attempt++;
-        final retryable = e.type == DioExceptionType.connectionTimeout ||
+        final retryable =
+            e.type == DioExceptionType.connectionTimeout ||
             e.type == DioExceptionType.receiveTimeout ||
             e.type == DioExceptionType.connectionError;
         if (!retryable || attempt >= maxRetries) rethrow;
@@ -225,7 +233,9 @@ class SeedrApi {
       _applyToken(saved);
       return;
     }
-    throw Exception('You\'re not logged in. Add a Seedr Personal Access Token in settings.');
+    throw Exception(
+      'You\'re not logged in. Add a Seedr Personal Access Token in settings.',
+    );
   }
 
   Future<void> logout() async {
@@ -247,10 +257,7 @@ class SeedrApi {
     return _request(() async {
       final r = await _dio.post(
         '/tasks',
-        data: {
-          'torrent_magnet': magnet,
-          'folder_id': folderId,
-        },
+        data: {'torrent_magnet': magnet, 'folder_id': folderId},
         options: Options(
           headers: {HttpHeaders.contentTypeHeader: 'application/json'},
         ),
@@ -273,13 +280,19 @@ class SeedrApi {
   /// VERIFY: if this 400s, print `e.response?.data` — Seedr's error
   /// responses tend to name the exact field they expected, the same way
   /// they did for `archive_arr` on the archive endpoint.
-  Future<dynamic> addTorrentFile(String filePath, {String folderId = '0'}) async {
+  Future<dynamic> addTorrentFile(
+    String filePath, {
+    String folderId = '0',
+  }) async {
     await ensureLogin();
     return _request(() async {
       final fileName = filePath.split(Platform.pathSeparator).last;
       final formData = FormData.fromMap({
         'folder_id': folderId,
-        'torrent_file': await MultipartFile.fromFile(filePath, filename: fileName),
+        'torrent_file': await MultipartFile.fromFile(
+          filePath,
+          filename: fileName,
+        ),
       });
 
       final r = await _dio.post('/tasks', data: formData);
@@ -340,16 +353,21 @@ class SeedrApi {
       // plus two additional signals — a shared info hash or the task
       // explicitly referencing the folder's id — either of which alone is
       // enough to call it a duplicate.
-      String looseKey(dynamic v) =>
-          (v ?? '').toString().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      String looseKey(dynamic v) => (v ?? '')
+          .toString()
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]'), '');
 
       final folderNameKeys = folders
           .map((f) => looseKey((f as Map)['name'] ?? f['path']))
           .where((k) => k.isNotEmpty)
           .toSet();
       final folderHashKeys = folders
-          .map((f) => looseKey(
-              (f as Map)['hash'] ?? f['torrent_hash'] ?? f['info_hash']))
+          .map(
+            (f) => looseKey(
+              (f as Map)['hash'] ?? f['torrent_hash'] ?? f['info_hash'],
+            ),
+          )
           .where((k) => k.isNotEmpty)
           .toSet();
       final folderIds = folders
@@ -361,11 +379,13 @@ class SeedrApi {
       tasks = tasks.where((t) {
         final map = t as Map;
         final nameKey = looseKey(map['name'] ?? map['path']);
-        final hashKey =
-            looseKey(map['hash'] ?? map['torrent_hash'] ?? map['info_hash']);
+        final hashKey = looseKey(
+          map['hash'] ?? map['torrent_hash'] ?? map['info_hash'],
+        );
         final folderIdRef = map['folder_id']?.toString();
 
-        final isDuplicate = (nameKey.isNotEmpty && folderNameKeys.contains(nameKey)) ||
+        final isDuplicate =
+            (nameKey.isNotEmpty && folderNameKeys.contains(nameKey)) ||
             (hashKey.isNotEmpty && folderHashKeys.contains(hashKey)) ||
             (folderIdRef != null &&
                 folderIdRef.isNotEmpty &&
@@ -384,13 +404,18 @@ class SeedrApi {
       // forget — this must never block or fail the list that's about to
       // be returned.
       for (final tid in staleTaskIds) {
-        _dio.delete('/tasks/$tid').catchError((_) => Response(
-              requestOptions: RequestOptions(path: '/tasks/$tid'),
-            ));
+        _dio
+            .delete('/tasks/$tid')
+            .catchError(
+              (_) =>
+                  Response(requestOptions: RequestOptions(path: '/tasks/$tid')),
+            );
       }
 
       final combined = [
-        ...folders.map((f) => {...Map<String, dynamic>.from(f), '_kind': 'folder'}),
+        ...folders.map(
+          (f) => {...Map<String, dynamic>.from(f), '_kind': 'folder'},
+        ),
         ...tasks.map((t) => {...Map<String, dynamic>.from(t), '_kind': 'task'}),
       ];
       _torrentsCache.set(combined);
@@ -442,7 +467,9 @@ class SeedrApi {
   Future<List<dynamic>> listFiles(String id, {bool? isTask}) async {
     await ensureLogin();
     return _request(() async {
-      final path = isTask == true ? '/tasks/$id/contents' : '/fs/folder/$id/contents';
+      final path = isTask == true
+          ? '/tasks/$id/contents'
+          : '/fs/folder/$id/contents';
       final r = await _retryGet(path);
       if (r.statusCode == 200 && r.data is Map) {
         return ((r.data as Map)['files'] as List?) ?? [];
@@ -483,8 +510,10 @@ class SeedrApi {
     final bytes = List<int>.generate(16, (_) => rnd.nextInt(256));
     bytes[6] = (bytes[6] & 0x0F) | 0x40; // version 4
     bytes[8] = (bytes[8] & 0x3F) | 0x80; // variant 10
-    String hex(int start, int end) =>
-        bytes.sublist(start, end).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    String hex(int start, int end) => bytes
+        .sublist(start, end)
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
     return '${hex(0, 4)}-${hex(4, 6)}-${hex(6, 8)}-${hex(8, 10)}-${hex(10, 16)}';
   }
 
@@ -520,10 +549,7 @@ class SeedrApi {
         '/download/archive/init/$uuid',
         data: {
           'archive_arr': [
-            {
-              'type': 'folder',
-              'id': int.tryParse(folderId) ?? folderId,
-            },
+            {'type': 'folder', 'id': int.tryParse(folderId) ?? folderId},
           ],
         },
         options: Options(
@@ -563,7 +589,8 @@ class SeedrApi {
 
         if (r.statusCode == 200) {
           final data = r.data;
-          if (data is Map && data['url'] is String) return data['url'] as String;
+          if (data is Map && data['url'] is String)
+            return data['url'] as String;
           if (data is String && data.trim().startsWith('http')) {
             return data.trim();
           }
@@ -575,7 +602,9 @@ class SeedrApi {
         }
       }
 
-      throw Exception('The download archive is taking longer than usual. Please try again in a moment.');
+      throw Exception(
+        'The download archive is taking longer than usual. Please try again in a moment.',
+      );
     });
   }
 
@@ -696,17 +725,23 @@ class SeedrApi {
 
     for (var i = 0; i < torrents.length; i += concurrency) {
       final chunk = torrents.skip(i).take(concurrency);
-      final results = await Future.wait(chunk.map((t) async {
-        final tid = (t['id'] ?? t['folder_id']).toString();
-        final tname = (t['path'] ?? t['name'] ?? 'Torrent').toString();
-        final isTask = t['_kind'] == 'task';
-        final files = await listFiles(tid, isTask: isTask);
-        return files.map((f) => {
-              ...Map<String, dynamic>.from(f as Map),
-              'parent_id': tid,
-              'parent_name': tname,
-            }).toList();
-      }));
+      final results = await Future.wait(
+        chunk.map((t) async {
+          final tid = (t['id'] ?? t['folder_id']).toString();
+          final tname = (t['path'] ?? t['name'] ?? 'Torrent').toString();
+          final isTask = t['_kind'] == 'task';
+          final files = await listFiles(tid, isTask: isTask);
+          return files
+              .map(
+                (f) => {
+                  ...Map<String, dynamic>.from(f as Map),
+                  'parent_id': tid,
+                  'parent_name': tname,
+                },
+              )
+              .toList();
+        }),
+      );
       for (final r in results) {
         out.addAll(r);
       }
@@ -731,10 +766,11 @@ class SeedrApi {
       final r = await _dio.get('/me/quota');
       if (r.statusCode == 200 && r.data is Map) {
         final d = r.data as Map;
-        final usedRaw =
-            (d['used'] ?? d['space_used'] ?? d['storage_used'] ?? 0).toDouble();
+        final usedRaw = (d['used'] ?? d['space_used'] ?? d['storage_used'] ?? 0)
+            .toDouble();
         final maxRaw =
-            (d['max'] ?? d['space_max'] ?? d['quota'] ?? d['limit'] ?? 1).toDouble();
+            (d['max'] ?? d['space_max'] ?? d['quota'] ?? d['limit'] ?? 1)
+                .toDouble();
 
         final result = <String, double>{
           // Some APIs report MB instead of bytes; heuristic same as before.
@@ -760,26 +796,75 @@ class SeedrApi {
   }
 
   // ─── URL Shortener (unrelated to Seedr auth, unchanged) ────────────────────
+
   Future<String> shortUrl(String url) async {
-    if (_shortUrlCache.containsKey(url)) return _shortUrlCache[url]!;
+    if (_shortUrlCache.containsKey(url)) {
+      return _shortUrlCache[url]!;
+    }
+
     return _request(() async {
-      final r = await _dio.get(
-        'https://tinyurl.com/api-create.php?url=${Uri.encodeComponent(url)}',
-        options: Options(
-          followRedirects: false,
-          sendTimeout: const Duration(seconds: 8),
-          receiveTimeout: const Duration(seconds: 8),
-          validateStatus: (s) => s != null && s < 500,
-        ),
+      final options = Options(
+        responseType: ResponseType.plain,
+        sendTimeout: const Duration(seconds: 8),
+        receiveTimeout: const Duration(seconds: 8),
       );
-      if (r.statusCode == 200 && r.data is String) {
-        final s = (r.data as String).trim();
-        if (s.startsWith('http') && s.length < url.length) {
-          _shortUrlCache[url] = s;
-          return s;
+
+      final services = <Future<String?> Function()>[
+        // 1. is.gd
+        () async {
+          final response = await _dio.get<String>(
+            'https://is.gd/create.php',
+            queryParameters: {'format': 'simple', 'url': url},
+            options: options,
+          );
+          return response.data?.trim();
+        },
+
+        // 2. v.gd
+        () async {
+          final response = await _dio.get<String>(
+            'https://v.gd/create.php',
+            queryParameters: {'format': 'simple', 'url': url},
+            options: options,
+          );
+          return response.data?.trim();
+        },
+
+        // 3. da.gd
+        () async {
+          final response = await _dio.get<String>(
+            'https://da.gd/s',
+            queryParameters: {'url': url},
+            options: options,
+          );
+          return response.data?.trim();
+        },
+      ];
+
+      for (final service in services) {
+        try {
+          final shortened = await service();
+
+          if (shortened == null || shortened.isEmpty) continue;
+
+          final uri = Uri.tryParse(shortened);
+
+          if (uri != null &&
+              (uri.scheme == 'https' || uri.scheme == 'http') &&
+              uri.host.isNotEmpty &&
+              shortened.length < url.length) {
+            _shortUrlCache[url] = shortened;
+            return shortened;
+          }
+        } catch (_) {
+          // Try the next shortening service.
+          continue;
         }
       }
-      throw Exception('Couldn\'t shorten that link right now.');
+
+      throw Exception(
+        'Couldn\'t shorten that link right now. Please try again.',
+      );
     });
   }
 }

@@ -65,22 +65,29 @@ class HomeDialogs {
     // HomeController.addTorrentFile() — that method (and the underlying
     // SeedrApi.addTorrentFile()) is already implemented and wired up to
     // the same "adding" loading state / snackbars as addMagnet.
-    Future<void> pickAndUploadTorrentFile() async {
-      if (ctrl.isAddingMagnet.value) return;
-      try {
-        final result = await FilePicker.platform.pickFiles(
-          type: FileType.custom,
-          allowedExtensions: ['torrent'],
-          withData: false,
-        );
-        final path = result?.files.single.path;
-        if (path == null) return; // user cancelled the picker
-        Get.back();
-        await ctrl.addTorrentFile(path);
-      } catch (_) {
-        AppSnack.error('Could not read that .torrent file. Please try again.');
-      }
-    }
+    
+Future<void> pickAndUploadTorrentFile() async {
+  if (ctrl.isAddingMagnet.value) return;
+
+  try {
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['torrent'],
+    );
+
+    final path = file?.path;
+
+    if (path == null) return; // User cancelled or path unavailable
+
+    Get.back();
+    await ctrl.addTorrentFile(path);
+  } catch (_) {
+    AppSnack.error(
+      'Could not read that .torrent file. Please try again.',
+    );
+  }
+}
+
 
     void cancelDialog() {
       if (!ctrl.isAddingMagnet.value) Get.back();
@@ -598,8 +605,8 @@ class HomeDialogs {
                                 final short = await api.shortUrl(url);
                                 Clipboard.setData(ClipboardData(text: short));
                                 AppSnack.success('Short URL copied');
-                              } catch (_) {
-                                AppSnack.error('URL shortening failed');
+                              } catch (e) {
+                                AppSnack.error(e.toString());
                               }
                             },
                             minDistance: 3,
